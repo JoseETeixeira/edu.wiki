@@ -1,109 +1,64 @@
-### EBNF Grammar for Your Language
+# EDU grammar summary
 
-#### 1. Lexical Tokens
+This abridged EBNF documents the canonical source shape. The parser source and
+its canonical syntax tests are authoritative for exact recovery and
+diagnostics. Grammar acceptance does not imply release support; consult
+[FEATURE_STATUS.md](https://github.com/JoseETeixeira/edu/blob/main/docs/FEATURE_STATUS.md).
 
-```
-digit       ::= '0' | '1' | ... | '9'
-letter      ::= 'A' | 'B' | ... | 'Z' | 'a' | 'b' | ... | 'z'
-identifier  ::= letter { letter | digit | '_' }
-type        ::= 'bool' | 'char' | 'int' | 'float' | 'double' | 'void' | 'wchar_t' | 'string' | 'Error'
-value       ::= digit { digit } | '"' { any_character } '"'
-```
+```ebnf
+program             = { declaration | statement } ;
 
-#### 2. Variable Declaration
+declaration         = type-alias
+                    | interface-declaration
+                    | class-declaration
+                    | struct-declaration
+                    | function-declaration
+                    | variable-declaration
+                    | import-declaration
+                    | export-declaration ;
 
-```
-variable_declaration ::= type identifier '=' value ';'
-constant_declaration ::= 'const' type identifier '=' value ';'
-```
+type-alias          = "type" identifier "=" type ";" ;
+type                = identifier [ generic-arguments ] [ "?" ] ;
+generic-arguments   = "<" type { "," type } ">" ;
+generic-parameters  = "<" generic-parameter { "," generic-parameter } ">" ;
+generic-parameter   = identifier [ "extends" type ] [ "=" type ] ;
 
-#### 3. Functions
+function-declaration =
+    [ "export" ] [ "async" ] type "function" identifier
+    [ generic-parameters ] "(" [ parameters ] ")" block
+  | [ "export" ] "native" type "function" identifier
+    [ generic-parameters ] "(" [ parameters ] ")" ";" ;
 
-```
-function_declaration ::= ['export'] type identifier '(' [parameters] ')' '{' { statement } '}'
-parameters           ::= parameter { ',' parameter }
-parameter            ::= type identifier
-statement            ::= (variable_declaration | expression | console_log) ';'
-console_log          ::= 'print' '(' expression ')'
-```
+parameters          = parameter { "," parameter } ;
+parameter           = type identifier ;
 
-#### 4. Classes and Inheritance
+interface-declaration =
+    "interface" identifier [ generic-parameters ]
+    [ "extends" type { "," type } ] "{"
+    { property-signature | function-signature } "}" ;
 
-```
-class_declaration   ::= 'class' identifier [extends_clause] '{' { class_member } '}'
-extends_clause      ::= 'extends' identifier
-class_member        ::= constructor | method
-constructor         ::= 'constructor' '(' [parameters] ')' '{' { statement } '}'
-method              ::= type identifier '(' [parameters] ')' '{' { statement } '}'
-```
+class-declaration   =
+    "class" identifier [ generic-parameters ]
+    [ "extends" type ] [ "implements" type { "," type } ]
+    "{" { class-member } "}" ;
 
-#### 5. Interfaces
+class-member        = [ access ]
+    ( constructor-declaration | property-declaration | method-declaration ) ;
+method-declaration  = [ "async" ] type "function" identifier
+    [ generic-parameters ] "(" [ parameters ] ")" block ;
+access              = "public" | "protected" | "private" ;
 
-```
-interface_declaration ::= 'interface' identifier '{' { interface_member } '}'
-interface_member      ::= type identifier ';'
-```
+import-declaration  = "import" (
+      identifier
+    | "{" import-item { "," import-item } "}"
+    | "*" "as" identifier
+    ) "from" string-literal ";" ;
 
-#### 6. Object Creation
-
-```
-object_creation ::= identifier identifier '=' identifier '(' [arguments] ')' ';'
-arguments        ::= expression { ',' expression }
-```
-
-#### 7. Templates and Generics
-
-```
-generic_function ::= type identifier '<' type '>' '(' parameter ')' '{' { statement } '}'
-```
-
-#### 8. Async/Await for Threading
-
-```
-async_function ::= 'async' type identifier '(' [parameters] ')' '{' { async_statement } '}'
-async_statement ::= 'await' expression ';' | statement
+statement           = block | variable-declaration | expression ";"
+                    | if-statement | while-statement | for-statement
+                    | switch-statement | try-catch | return-statement
+                    | "break" ";" | "continue" ";" | throw-statement ;
 ```
 
-#### 9. Error Handling
-
-```
-try_catch_block ::= 'try' '{' { statement } '}' 'catch' '(' 'Error' identifier ')' '{' { statement } '}'
-```
-
-#### 10. Modules and Imports
-
-```
-import_statement ::= 'import' '{' import_list '}' 'from' string_literal ';'
-import_list      ::= identifier { ',' identifier }
-```
-
-#### 11. Pointers and References
-
-```
-pointer_reference ::= 'copy' '(' expression ')'
-```
-
-#### 12. NULL Handling
-
-```
-null_reference ::= identifier '=' 'null' ';'
-```
-
-#### 13. Printing to Console
-
-```
-console_log ::= 'print' '(' expression ')' ';'
-```
-
-#### 14. Receiving Input
-
-```
-input_statement ::= type identifier '=' 'input' '(' ')' ';'
-```
-
-#### Miscellaneous
-
-```
-expression    ::= identifier | value | function_call | object_creation | input_statement | pointer_reference
-function_call ::= identifier '(' [arguments] ')'
-```
+Canonical examples and explicit negative cases live in
+`src/parser/__tests__/canonical_syntax.test.cpp`.

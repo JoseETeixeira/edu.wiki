@@ -1,155 +1,102 @@
-## BASIC SYNTAX
+# Basic EDU syntax
 
-### 1. Types
+This page describes the canonical parser vocabulary. Release support for each
+capability is separate and is recorded in
+[FEATURE_STATUS.md](https://github.com/JoseETeixeira/edu/blob/main/docs/FEATURE_STATUS.md).
 
-Boolean: bool
-Character: char
-Integer: int
-Floating point: float
-Valueless: void
-Wide character: wchar_t
-String: string
-Error: Error
+## Declarations and functions
 
-the Error type is composed of the message and the errorCode, where both are of type string
+Types precede names. Function declarations use the return type, the `function`
+keyword, then the name. `const` freezes rebinding.
 
-### 2. Variable Declaration
+```edu executable id=doc.wiki.basic-syntax
+int function twice(int value) {
+    return value * 2;
+}
 
-```
-Type variableName = value; // Mutable variable where Type is any C++ type (int, float, etc.)
-const Type CONSTANT_NAME = value; // Constant
-```
-
-### 3. Functions
-
-The `export` keyword is used to make functions available for import. Type is any C++ type (int, float, etc.).
-
-```
-export Type function functionName(Type parameter1, Type parameter2) {
-  // Function body
-  print("Function called");
+void function main() {
+    const int answer = twice(21);
+    print("EDU syntax example");
 }
 ```
 
-### 4. Classes and Inheritance
+The validation manifest owns this example as
+`doc.wiki.basic-syntax`. Its release disposition comes from the comprehensive
+validation evidence, not from this page.
 
-The arguments are optional (and can be as many as the developer wants) and the Base Class can be constructed with or without them. Type is any C++ type (int, float, etc.).
+## Canonical declaration forms
 
-```
-class BaseClass {
-  constructor(Type argument1, Type argument2) {
-    // Constructor code
-  }
+The parser recognizes nullable types, generic parameters on the declaration
+name, structural interfaces, classes, and bodyless native bindings:
 
-  Type method() {
-    // Method implementation
-  }
+```edu pseudocode
+type MaybeUser = User?;
+
+interface Readable<T> {
+    T value;
+    T function read(T fallback);
 }
 
-class DerivedClass extends BaseClass {
-  constructor(Type argument1, Type argument2) {
-    super(); // Calling the base class constructor
-  }
-
-  Type anotherMethod() {
-    // Another method
-  }
+class Box<T = int> implements Readable {
+    private T value;
+    public T function read(T fallback) {
+        return value;
+    }
 }
+
+export native int function nativeAdd(int left, int right);
 ```
 
-### 5. Interfaces
+This block is parser-oriented pseudocode. It is not a claim that every shown
+construct is a Supported Construct.
 
-Interfaces are used to define contracts for classes.
+## Modules
 
+Canonical imports are default, named, or namespace imports. Combined and
+side-effect-only import forms are rejected.
+
+```edu pseudocode
+import User from "users";
+import { helper as local } from "helpers";
+import * as tools from "tools";
+
+export { local };
+export * from "shared";
 ```
-interface MyInterface {
-  Type property;
-  ReturnType method(Type parameter);
+
+The package resolver interprets package specifiers in project lock context.
+Relative module paths remain source-relative.
+
+## Control flow and errors
+
+The parser vocabulary includes `if`/`else`, `while`, `for`, `switch`,
+`break`, `continue`, `return`, `try`/`catch`, and `throw`.
+
+```edu pseudocode
+while (value < 3) {
+    value = value + 1;
 }
-```
 
-### 6. Object Creation
-
-Objects are created directly, without using the `new` keyword.
-
-```
-DerivedClass object = DerivedClass(argument1, argument2);
-```
-
-### 7. Templates and Generics
-
-```
-T function genericFunction<T>(arg: T) {
-  return arg;
-}
-```
-
-### 7. Async/Await for Threading
-
-Async functions and await are used for handling asynchronous operations.
-
-```
-async Type function asyncFunction() {
-  AsyncFunctionType result = await anotherAsyncFunction();
-  print(result);
-}
-```
-
-### 8. Error Handling
-
-Error handling can use try-catch blocks, similar to TypeScript.
-
-```
 try {
-  // Code that might throw an error
-} catch (Error error) {
-  console.error(error);
+    throw "problem";
+} catch (Error problem) {
+    print(problem);
 }
 ```
 
-### 9. Modules and Imports
+## Removed competing forms
 
-Modules are imported in a manner similar to TypeScript.
+The canonical grammar rejects:
 
-```
-import { functionName, ClassName } from "module-name";
-```
+- leading `template<T>` declarations; generic parameters belong after the
+  declaration name;
+- plural `exports`;
+- explicit `this`;
+- native functions with EDU bodies;
+- interface methods with bodies;
+- multiple class base types;
+- combined default-and-named imports;
+- side-effect-only imports;
+- functions without an explicit return type.
 
-### 10. Memory Allocation and Garbage Collection
-
-These are handled automatically by the language runtime, so they do not have direct syntactic representations.
-
-### 11. Pointers and References
-
-All variables are passed by reference by default. To pass by copy, a `copy` function is used.
-
-```
-Type function takesCopy(value) {
-  let copyValue = copy(value);
-  // Use copyValue
-}
-```
-
-### 12. NULL Handling
-
-`null` is used instead of `NULL` or `0` for null references.
-
-```
-Type nullableVariable = null;
-```
-
-### 13. Printing to Console
-
-The `print()` function is used for printing.
-
-```
-print("This is a message");
-```
-
-### 14. Receiving input
-
-The `input()` function is used for receiving inputs from the user.
-
-```
-Type data = input(); //populates data with the value received from the input function cast to Type
-```
+Rejected pre-release syntax has no compatibility mode.
